@@ -1,196 +1,54 @@
 # ellipt 1.0.0 certification report
 
-The stable API is compared with ellipt 0.2.1, the preceding PyPI release.
+Reviewed revision: `d9d9956cabea5066e4cff3a3ee9b46e89c88a7a0`. Neither release archive contains this report.
 
-## Scorecard (author)
+## Final scorecard
 
-| # | Item | Result |
+| Item | Result | Evidence |
 | --- | --- | --- |
-| 1 | Public API reviewed for stability | PASS: 11 names; signatures, parameter names, defaults and `Truncation` fields pinned by `tests/test_contract_api.py`; one rename (`iter_graphemes(s)` to `text`) and every behaviour change in the CHANGELOG |
-| 2 | `__all__` exact, no private imports in docs | PASS |
-| 3 | Docstrings with runnable examples, doctests | PASS: every public name and `Truncation` member has a doctest; README and GUIDE outputs run as tests |
-| 4 | Typed end to end | PASS: `mypy --strict src tests`, `py.typed` shipped, no `Any` in the public API |
-| 5 | Typed, documented, bounded errors | PASS: `TypeError` / `ValueError` per argument (GUIDE "Errors"), values quoted up to 40 characters, huge integers by size |
-| 6 | Contract tests of every public name | PASS |
-| 7 | Real ground truth | PASS: see below |
-| 8 | Real e2e from the wheel | PASS: built sdist and wheel, contents pinned, wheel installed in a fresh venv and driven from an empty folder with `-I`, CLI by subprocess; the installed 0.2.1 release was upgraded in place (see Packaging) |
-| 9 | Seeded fuzz, no crash, hang or blowup | PASS |
-| 10 | Supported Pythons | Historical runs: CPython 3.10.19, 3.11.5, 3.12.12, 3.13.2, 3.14.2, 3.14.2t; 3.9 refused by `requires-python` |
-| 11 | README and `twine check` | PASS: `twine check --strict`, absolute links, certified badge |
-| 12 | Dated CHANGELOG section | 1.0.0 changelog prepared for 2026-12-10 |
-| 13 | pyproject 1.0.0, Production/Stable | PASS |
-| 14 | sdist and wheel contents | PASS |
-| 15 | Gates each exit 0 | PASS: see Gates |
-| 16 | Independent reviewer | pending (maintainer) |
-| 17 | PR and trace guard | PR from `release/1.0.0`, trace guard CLEAN; merge and publish left to the maintainer |
-| 18 | Contracts bite (mutations) | PASS: author 30, all killed (5 survivors in the first pass, contracts added) |
-| 19 | Five independent QA lenses | pending (maintainer) |
+| 1 | PASS | Eleven exports, callable signatures and result fields compared with PyPI 0.2.1. The changelog records the sole public parameter rename and other intentional behavior changes. |
+| 2 | PASS | All 11 exports resolve from `ellipt`; public examples use package imports. |
+| 3 | PASS | Twenty README examples, 13 guide examples and 30 doctests ran against the candidate and unchanged contracts. |
+| 4 | PASS | Strict mypy passed for source and tests; the wheel ships `py.typed`. |
+| 5 | PASS | Argument diagnostics are bounded; usage returns 2, I/O errors return 1, and a closed output reader exits quietly. |
+| 6 | PASS | Contracts cover result fields, each unit and cut position, marker fitting, file order, line endings and tab stops. The review compared 2,808 ordinary outputs with 0.2.1. |
+| 7 | PASS | Seven pinned Unicode reference files, regenerated embedded tables, 853 segmentation cases and 5,244 standard emoji sequences. The guide explains intentional width-policy differences. |
+| 8 | PASS | Independent clean-wheel install and actual PyPI 0.2.1 upgrade in separate Windows 3.14.2 venvs; console script, module launcher, restored 0.2.1 pickle and pip check. Author repeated the upgrade on Windows 3.13.17. |
+| 9 | PASS | Windows and Ubuntu tested genuine closed readers, full output, intact stderr and unrelated descriptors, tab boundaries and interspersed files. |
+| 10 | PASS | Eight Windows interpreters and Ubuntu 3.14.4 passed the exact installed-wheel suite without skips. |
+| 11 | PASS | Both native archives passed strict Twine; README and guide document limits, input handling and exit codes. |
+| 12 | PASS | Dated 1.0.0 changelog records the stable API and deliberate compatibility changes. |
+| 13 | PASS | Version 1.0.0, Production/Stable, Python 3.10 through 3.14, MIT/Unicode terms and no runtime dependencies. |
+| 14 | PASS | All 24 wheel and 50 sdist entries inspected. RECORD hashes, licenses, typing marker and distribution exclusions verified. |
+| 15 | PASS | Unicode table generation check, Ruff format and lint, strict mypy and pytest passed. |
+| 16 | PASS | Independent reviewer verified the exact tree, both archives against Git, installed and upgrade results, all interpreter logs, and both mutation rounds. No open findings. |
+| 17 | Ready | Release branch derives from main; the merge and registry verification are recorded separately. |
+| 18 | PASS | Seventeen isolated author mutations and 16 separate independent mutations were detected by named behavioral tests. |
+| 19 | PASS | Five distinct independent reviewers converged on the reviewed release. |
 
-## Baseline on 0.2.1 (before any change)
+## Interpreter results
 
-On this PC, CPython 3.13.2, from an export of `main` at e2a3fd0: `ruff format --check .`,
-`ruff check .` and `mypy --strict src tests` exit 0. Full suite on another machine from a
-fresh clone of `main` with the six Unicode files of the manifest present (CPython 3.14.2):
-1,882 passed in 14 s (the 853 official grapheme cases run twice: segmentation and
-truncation; the wheel test built and installed the wheel). No test checked timing, error
-message length or argument types beyond `text`, `marker` and `limit`.
+| Windows CPython | Passed | Skipped |
+| --- | ---: | ---: |
+| 3.10.19 | 2,004 | 0 |
+| 3.11.9 | 2,004 | 0 |
+| 3.11.11 (Blender) | 2,004 | 0 |
+| 3.12.12 | 2,004 | 0 |
+| 3.13.2 | 2,004 | 0 |
+| 3.13.17 | 2,004 | 0 |
+| 3.14.2 | 2,004 | 0 |
+| 3.14.2t (free-threaded build) | 2,004 | 0 |
 
-Defects found in 0.2.1 by reading and then reproducing against the exported tree:
+Ubuntu 3.14.4 passed the complete source suite and the installed-wheel suite independently, 2,004 tests each without skips.
 
-- `shorten_path` built every candidate string before measuring any: memory and time grew
-  with the square of the path. 1,000, 2,000 and 4,000 directories took 2.1, 8.2 and 32.4 MB
-  at peak (0.03, 0.07 and 0.13 s); a 200,000 character path with 50,000 directories needs
-  gigabytes.
-- Error messages quoted the whole argument: a 100,000 character `where`, `unit` or `sep`
-  gave a message of about 100,000 characters, and so did the command line for a huge
-  `LIMIT`, `--unit` or `--ambiguous` value.
-- `truncate("x", -10**5000)` and `ambiguous=10**5000` raised the interpreter's
-  integer-to-string limit error instead of ellipt's own message.
-- `ambiguous=2.0` was accepted and `measure("¡", "columns", ambiguous=2.0)` returned
-  the float `2.0`; `words="no"` meant word mode; `unit=None` and `where=None` raised
-  `ValueError` instead of `TypeError`.
-- `iter_graphemes(None)` raised only when iterated.
-- A `str` subclass was measured through its own methods (one overriding `__len__` made
-  `measure` return 1 for six characters) and came back as itself in `Truncation.text`.
-- `Truncation` and the functions reported the private modules `ellipt._core`, ..., so a
-  pickled `Truncation` depended on a private module name.
-- A limit too small for the marker raised only when the text did not fit
-  (`truncate("hi", 2)` returned `"hi"`, `truncate("hello", 2)` raised), and the command
-  exited 0 on empty input with such a limit.
-- The command expanded tabs by code points, not columns: after two wide characters a tab
-  stop of 8 put the next character at column 10. Usage errors and input errors both exited
-  1.
-- A UNC path with no directory between share and file (`\\server\share\file.txt`) was
-  shortened to `\...\share\file.txt`, which reads as a rooted path on the current drive.
-- The README linked GUIDE.md, LICENSE and LICENSE-UNICODE relatively (broken on PyPI);
-  `scripts/gen_ucd_tables.py` had 202 lines; `scripts/release.ps1` refused any upload once
-  the name existed on PyPI.
+## Distribution and upgrade
 
-## API review (item 1)
+The baseline wheel from public PyPI (0.2.1) had SHA-256 `72fdbaf9c5b2b7af9de2a9ecb320a63d84b8ff4eab425fc507b9f6a49325851d`. The audited 1.0.0 wheel had SHA-256 `8f324f274a8c1517340365301144ac6551e922672a965a5a2e674cc0c5366522`; the sdist SHA-256 was `19bf397ac12621281d9b0524069f37099a64ad953eff3426609eaf07fcf53958`.
 
-Kept from 0.2.1: `truncate`, `shorten`, `shorten_path`, `measure`, `iter_graphemes`,
-`Truncation`, `ELLIPSIS`, `UNITS`, `UNICODE_VERSION`, `Unit` and `Where`, with their
-positional and keyword-only parameters and defaults; `shorten` keeps the 0.1.0
-signature; the command line keeps its options. Changed (CHANGELOG 1.0.0): every argument
-checked before the text, a marker larger than the limit refused even when the text fits,
-stricter types (`bool` flags, integer `ambiguous`, `__index__` integers accepted),
-`iter_graphemes(text)` raising at the call, `str` subclasses read as plain strings,
-bounded messages, public objects (and the `Truncation` property getters) reporting
-`ellipt` as their module, linear `shorten_path`, exit status 2 for usage errors.
+## Independent reviews
 
-## Ground truth (item 7)
-
-`data/ucd/MANIFEST.json` pins seven Unicode 18.0.0 files (URL, size, sha256, licence);
-`scripts/fetch_upstream.py` re-fetched all seven live on 2026-10-19 and every checksum
-matched. Nothing fetched is committed or shipped; the tests skip without the files.
-
-- UCD files (DerivedCoreProperties, DerivedGeneralCategory, EastAsianWidth,
-  GraphemeBreakProperty, emoji-data): the generator runs in the suite and its output
-  must equal the embedded tables byte for byte.
-- `GraphemeBreakTest.txt` (https://www.unicode.org/Public/18.0.0/ucd/auxiliary/): all 853
-  official cases through the segmenter and through every truncation of each case.
-- `emoji-test.txt` (https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt, added and
-  fetched 2026-10-19): all 5,244 sequences are one grapheme cluster; the 3,972
-  fully-qualified and component ones are two columns; the unqualified single code points
-  keep their East Asian Width; no truncation in any unit cuts one apart.
-- wcwidth 0.9.2 (Unicode 18.0.0), run live: its segmenter agrees on the 853 official
-  cases and on 60,000 seeded strings over all planes (200,000 more in exploration, no
-  difference). Widths compared over the whole code space: every difference falls in a
-  policy class taken from the fetched files (controls, spacing marks, prepended
-  concatenation marks, lone regional indicators, U+2028 and U+2029, ignorable Hangul
-  fillers and unassigned ignorables), each listed in the GUIDE.
-- ICU 78.3 (Unicode 17.0) through Node.js 24.18.0 `Intl.Segmenter`, run live: on 191,079
-  strings in exploration, 71 differences, 60 with a code point unassigned in Unicode 17
-  and 11 from the GB9c change of Unicode 18 (a consonant before the linker is no longer
-  required, as the fetched UAX #29 text states). The suite asserts on 60,853 strings that
-  every difference is one of these two kinds.
-- Hand-written expectations (path shapes, CLI lines, edge contracts) are written as such
-  in their test files, never presented as fetched.
-
-## Fuzz and hostile input (item 9)
-
-`tests/test_fuzz.py`: 40 seeds of 150 random texts over hostile pieces (controls, a lone
-surrogate, ZWJ, VS15 and VS16, regional indicators, Hangul jamo, Indic conjuncts,
-prepend) through every unit, position, marker and `words`, checking the whole promise;
-20 seeds for `shorten_path`. `tests/test_hostile.py`: 10 text shapes and 8 path shapes
-timed at 4,000 and 32,000 characters (growth must stay linear), a 200,000 character path
-with 50,000 directories, a VS16 marker that widens its neighbour on 100,000 hearts.
-`tests/test_errors.py` and `tests/test_cli_errors.py`: 100,000 character values in every
-argument and option give messages of at most 160 and 300 characters.
-
-## Author mutation round (item 18)
-
-30 mutants over every module, each applied alone to a fresh clone of the pushed branch
-on another machine, the full suite (fetched files, wcwidth and Node.js present) run with
-`-x`, a 300 s per-test limit and no bytecode cache; the unmutated suite passed before
-and after (1,990 passed). Pass 1 at e485bda plus the test fixes: 25 killed, 5 survived
-(9, 23, 25, 27, 30). Contracts added in `tests/test_contract_edges.py` (6eed17b). Pass 2
-at 6eed17b: all 30 killed.
-
-| # | Mutation | Module | Killed by |
-| --- | --- | --- | --- |
-| 1 | off-by-one in the greedy head | `_cut.py` | `tests/test_cli.py::test_lines_are_truncated` |
-| 2 | middle gives the left side the smaller half | `_cut.py` | `tests/test_contract_edges.py::test_middle_hands_budget_the_tail_cannot_use_back_to_the_head` |
-| 3 | word snap may return an empty head | `_cut.py` | `tests/test_docs_examples.py::test_documented_results_are_true` |
-| 4 | first budget one too large | `_core.py` | `tests/test_docs_examples.py::test_documented_results_are_true` |
-| 5 | end window one code point short | `_core.py` | `tests/test_contract.py::test_the_whole_promise_holds_for_every_unit_position_and_limit` |
-| 6 | marker equal to the limit refused | `_core.py` | `tests/test_cli.py::test_lines_are_truncated` |
-| 7 | result not re-measured after joining the marker | `_core.py` | `tests/test_fuzz.py::test_truncate_keeps_its_promise` |
-| 8 | bytes counted as code points | `_measure.py` | `tests/test_cli.py::test_lines_are_truncated` |
-| 9 | emoji with VS15 counted wide (survived pass 1) | `_width.py` | `tests/test_contract_edges.py::test_an_emoji_with_vs15_is_one_column_and_with_vs16_two` |
-| 10 | flag counted as one column | `_width.py` | `tests/test_doctests.py::test_docstring_examples_pass` |
-| 11 | ambiguous width ignored | `_width.py` | `tests/test_cli.py::test_lines_are_truncated` |
-| 12 | GB9c without the linker | `_graphemes.py` | `tests/test_grapheme_conformance.py::test_official_case` |
-| 13 | regional indicator pairing swapped | `_graphemes.py` | `tests/test_doctests.py::test_docstring_examples_pass` |
-| 14 | GB11 without the ZWJ state | `_graphemes.py` | `tests/test_grapheme_conformance.py::test_official_case` |
-| 15 | bool accepted as an int | `_checks.py` | `tests/test_errors.py::test_wrong_types_raise_type_error_at_the_call` |
-| 16 | long values quoted ten times longer | `_checks.py` | `tests/test_errors.py::test_bad_values_raise_short_value_errors` |
-| 17 | str subclass kept as given | `_checks.py` | `tests/test_errors.py::test_a_str_subclass_is_measured_and_returned_as_a_plain_str` |
-| 18 | wrong error type for a bad flag | `_checks.py` | `tests/test_errors.py::test_wrong_types_raise_type_error_at_the_call` |
-| 19 | compound .tar extension dropped | `_path.py` | `tests/test_path.py::test_compound_extensions_stay_together` |
-| 20 | UNC root kept without a share | `_pathcut.py` | `tests/test_fuzz.py::test_shorten_path_stays_within_the_limit` |
-| 21 | candidate skipped at an exact fit | `_pathcut.py` | `tests/test_contract_edges.py::test_trailing_separators_stay_with_the_last_directory` |
-| 22 | empty path marker accepted | `_path.py` | `tests/test_cli.py::test_usage_errors_exit_2_before_reading_input` |
-| 23 | separator arguments swapped (survived pass 1) | `_path.py` | `tests/test_contract_edges.py::test_trailing_separators_stay_with_the_last_directory` |
-| 24 | tab stop ignores the column | `_cli_io.py` | `tests/test_cli.py::test_ellipsis_flag_tabs_and_bom` |
-| 25 | CRLF split into CR and LF (survived pass 1) | `_cli_io.py` | `tests/test_contract_edges.py::test_line_endings_are_kept_and_only_the_first_bom_is_dropped` |
-| 26 | usage errors exit 1 | `_cli.py` | `tests/test_cli.py::test_usage_errors_exit_2_before_reading_input` |
-| 27 | BOM dropped on every line (survived pass 1) | `_cli_io.py` | `tests/test_contract_edges.py::test_line_endings_are_kept_and_only_the_first_bom_is_dropped` |
-| 28 | width_aware conflict not checked | `_shorten.py` | `tests/test_errors.py::test_bad_values_raise_short_value_errors` |
-| 29 | public names left in private modules | `__init__.py` | `tests/test_contract_api.py::test_public_objects_report_the_package_as_their_module` |
-| 30 | middle hands no leftover back to the head (survived pass 1) | `_cut.py` | `tests/test_contract_edges.py::test_middle_hands_budget_the_tail_cannot_use_back_to_the_head` |
-
-## Packaging, e2e and Pythons (items 8, 10, 13, 14)
-
-- At commit 868c856, CPython 3.14.6 on Windows: built both artifacts from a clean clone.
-  The installed PyPI wheel (0.2.1, SHA256
-  `72fdbaf9c5b2b7af9de2a9ecb320a63d84b8ff4eab425fc507b9f6a49325851d`) and
-  the upgraded local 1.0.0 wheel both returned `hello...` for
-  `shorten("hello world", 8)`. The external CLI returned the same bytes;
-  `ellipt --version` printed `ellipt 1.0.0` and `pip check` found no broken requirements.
-  Both distributions passed strict Twine checks. The wheel contained 23 entries and
-  the sdist 48, both with both licences. Wheel SHA256:
-  `92710d7f7eef638a3d1f1e3f612652d55db3f4919703213581b6a55508029d00`.
-- `tests/test_e2e_wheel.py` builds the sdist and wheel with `python -m build`, pins the
-  wheel's file list (the package modules, `py.typed`, both licences, no data, tests or
-  scripts) and its metadata (version, Production/Stable, no runtime requirement), checks
-  the sdist (sources, tests, docs, both licences, the manifest, no fetched `.txt` files,
-  no caches or reports), installs the wheel in a fresh venv, runs a consumer script from
-  an empty folder with `-I`, and drives the installed `ellipt` script and `python -m
-  ellipt` by subprocess (exit statuses 0, 1 and 2, BOM, tabs, files, `--version`,
-  `--help`).
-- `twine check --strict` passes for both files built at 6eed17b.
-- Every interpreter on this PC from `requires-python` up, at 6eed17b, the wheel installed
-  in a fresh venv and the sdist's own suite run against the installed package (fetched
-  files, wcwidth and Node.js present; `src` taken off the path): CPython 3.10.19, 3.11.5,
-  3.12.12, 3.13.2, 3.14.2 and 3.14.2 free-threaded, 1,987 passed each (the three e2e
-  tests need the source tree and ran in the full suite). CPython 3.9.25 refuses the wheel
-  (`requires-python >=3.10`); 3.8 is below it too.
-
-## Gates (item 15)
-
-At 6eed17b on another machine from a fresh clone of `release/1.0.0` (CPython 3.14), with
-the seven fetched Unicode files, wcwidth 0.9.2 and Node.js present, each command on its
-own: `scripts/gen_ucd_tables.py --check`, `ruff format --check .`, `ruff check .`,
-`mypy --strict src`, `mypy --strict src tests` and `pytest` (1,990 passed, no skips, in
-217 s) all exit 0. On this PC (CPython 3.13.2) the four static gates exit 0 as well.
+- A, Public API and docs: 11 exports, documented compatibility, help and guide exit codes, and 43 CLI cases run from a clean source checkout.
+- B, References: all seven local source hashes, 853 segmentation cases, 5,244 standard emoji sequences, and exact widths for 3,963 fully qualified examples.
+- C, CLI and portability: six genuine closed-reader cases and 36 controlled failure cases per platform. All six full-output cases on Ubuntu returned 1 once without a traceback.
+- D, Distribution: verified all archive members, a clean installation, actual public 0.2.1 upgrade, both launchers and compatibility with an old serialized result.
+- E, Mutation: 93 passing baseline tests and 16 distinct failures from isolated mutations, with the original bytes restored after every trial.
