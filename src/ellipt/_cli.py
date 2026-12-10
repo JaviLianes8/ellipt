@@ -7,11 +7,11 @@ import contextlib
 import os
 import sys
 from collections.abc import Sequence
-from typing import NoReturn
 
 from . import __version__
 from ._checks import UNITS, WHERES
 from ._cli_io import PipeClosed, cut_line, run, write
+from ._cli_parser import Parser
 from ._core import ELLIPSIS
 
 EXAMPLES = """\
@@ -33,41 +33,22 @@ Exit status: 0 on success (also when the reader stops early, as with | head),
 a marker that does not fit in LIMIT.
 """
 
-# argparse quotes the offending argument whole; a message is cut to this length.
-MESSAGE_LIMIT = 300
-
-
-class _Parser(argparse.ArgumentParser):
-    def error(self, message: str) -> NoReturn:
-        if message.startswith("unrecognized arguments:"):
-            message = "unrecognized argument; see --help"
-        elif message.startswith("argument ") and ": invalid choice:" in message:
-            option = message.split(":", 1)[0]
-            message = f"{option}: invalid choice; see --help"
-        elif len(message) > MESSAGE_LIMIT:
-            message = message[:MESSAGE_LIMIT] + "..."
-        if sys.stderr is not None:
-            self.print_usage(sys.stderr)
-            print(f"{self.prog}: error: {message}", file=sys.stderr)
-        raise SystemExit(2)
-
 
 def _non_negative(value: str) -> int:
     try:
         number = int(value)
     except ValueError:
-        shown = value if len(value) <= 40 else value[:40] + "..."
         digits = value.strip().lstrip("+-").replace("_", "")
         problem = "too large" if digits.isdigit() else "not a whole number"
-        raise argparse.ArgumentTypeError(f"{problem}: {shown!r}") from None
+        raise argparse.ArgumentTypeError(problem) from None
     if number < 0:
         raise argparse.ArgumentTypeError("must be non-negative")
     return number
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the argument parser of the ``ellipt`` command."""
-    parser = _Parser(
+    parser = Parser(
         prog="ellipt",
         description="Truncate each input line to LIMIT with an ellipsis at the start, "
         "middle or end.",
@@ -116,20 +97,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _check(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+def _check(parser: Parser, args: argparse.Namespace) -> None:
     """Reject option combinations before any input is read."""
     if args.tabsize > 256:
-        parser.error("--tabsize must be between 0 and 256")
+        parser.reject("--tabsize must be between 0 and 256")
     if args.path and (args.where not in (None, "middle") or args.words):
-        parser.error("--path always cuts in the middle and does not take --words")
+        parser.reject("--path always cuts in the middle and does not take --words")
     try:
         args.marker.encode("utf-8")
     except UnicodeEncodeError:
-        parser.error("the marker is not valid UTF-8 text")
+        parser.reject("the marker is not valid UTF-8 text")
     try:
         cut_line(args, "")  # the library checks every option against LIMIT
     except ValueError as exc:
-        parser.error(str(exc))
+        parser.reject(str(exc))
 
 
 def _report(message: str) -> int:
@@ -141,20 +122,22 @@ def _report(message: str) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line tool and return its exit status."""
     parser = build_parser()
-    args = parser.parse_intermixed_args(argv)
-    _check(parser, args)
-    out = getattr(sys.stdout, "buffer", None)
-    if out is None:
-        return _report("standard output is closed")
     try:
+        args = parser.parse_intermixed_args(argv)
+        _check(parser, args)
+        out = getattr(sys.stdout, "buffer", None)
+        if out is None:
+            return _report("standard output is closed")
         run(args, out, getattr(sys.stdin, "buffer", None))
         write(out)
     except PipeClosed:
         # Point stdout at the null device so the flush at exit cannot fail again.
         with contextlib.suppress(OSError, ValueError, AttributeError):
             null = os.open(os.devnull, os.O_WRONLY)
-            os.dup2(null, sys.stdout.fileno())
-            os.close(null)
+            try:
+                os.dup2(null, sys.stdout.fileno())
+            finally:
+                os.close(null)
         return 0
     except KeyboardInterrupt:
         return 130

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import errno
+import os
+import stat
 from collections.abc import Iterator, Sequence
-from typing import IO
+from typing import IO, Protocol
 
 from ._core import truncate
 from ._measure import clusters
@@ -34,6 +36,21 @@ def _numbered(name: str, handle: IO[bytes]) -> Iterator[tuple[str, int, bytes]]:
         yield name, number, raw[3:] if number == 1 and raw.startswith(b"\xef\xbb\xbf") else raw
 
 
+class _Descriptor(Protocol):
+    def fileno(self) -> int: ...
+
+
+def closed_reader(exc: OSError, out: _Descriptor) -> bool:
+    if isinstance(exc, BrokenPipeError) or exc.errno == errno.EPIPE:
+        return True
+    if os.name == "nt" and exc.errno == errno.EINVAL:
+        try:
+            return stat.S_ISFIFO(os.fstat(out.fileno()).st_mode)
+        except (AttributeError, OSError, ValueError):
+            return False
+    return False
+
+
 def write(out: IO[bytes], data: bytes | None = None) -> None:
     """Write ``data`` (or flush when it is None), turning a closed pipe into ``PipeClosed``."""
     try:
@@ -43,7 +60,7 @@ def write(out: IO[bytes], data: bytes | None = None) -> None:
             out.write(data)
     except OSError as exc:
         # Windows reports a closed pipe as EINVAL rather than EPIPE.
-        if isinstance(exc, BrokenPipeError) or exc.errno in (errno.EPIPE, errno.EINVAL):
+        if closed_reader(exc, out):
             raise PipeClosed from None
         raise
 

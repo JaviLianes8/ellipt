@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from ellipt._cli import MESSAGE_LIMIT, main
+from ellipt._cli import main
 
 
 class _Stream:
@@ -50,7 +50,7 @@ def test_huge_arguments_give_a_bounded_usage_error(
     assert exited.value.code == 2 and message in err
     last = err.splitlines()[-1]
     assert last.startswith("ellipt: error: ")
-    assert len(last) <= len("ellipt: error: ") + MESSAGE_LIMIT + 3
+    assert len(last) <= len("ellipt: error: ") + 300
     assert out.buffer.getvalue() == b""
 
 
@@ -66,6 +66,9 @@ def test_tab_stop_is_validated_before_input(capsys: pytest.CaptureFixture[str]) 
     [
         (["--private-value"], "unrecognized argument"),
         (["--unit", "private-value"], "invalid choice"),
+        (["--tabsize", "private-value"], "not a whole number"),
+        (["--words=private-value"], "does not take a value"),
+        (["--ambiguous", "private-value"], "--ambiguous"),
     ],
 )
 def test_invalid_option_is_not_printed(

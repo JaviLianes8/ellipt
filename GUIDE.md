@@ -128,7 +128,7 @@ shorten_path("/srv/www/site/public/", 16)  # -> '/.../public/'
 - Lone surrogates are counted as three bytes (the `surrogatepass` encoding) so strings
   from `os.fsdecode` do not crash the byte unit.
 - CR LF is a single grapheme cluster and is never split.
-- Tabs and other control characters are zero columns, as in wcwidth. The library does
+- Tabs and other control characters are zero columns in ellipt. The library does
   not know your tab stops, so expand tabs first (`s.expandtabs()`); the command line tool
   does this for you with `--tabsize` (0 to 256 inclusive; 0 leaves tabs alone).
 - ANSI escape sequences are measured as ordinary text. Strip them first.
