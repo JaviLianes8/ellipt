@@ -17,6 +17,8 @@ Changes against 0.2.1:
 
 - The CLI accepts tab stops from 0 to 256 and reports an invalid size before reading input.
   Unknown command line arguments are no longer echoed in the error message.
+- In the CLI, options may appear before, after or between input files on every
+  supported Python version; file order is preserved.
 
 - Every argument is checked before the text is examined. A marker larger than the limit
   now raises `ValueError` even when the text fits (`truncate("hi", 2)` used to return

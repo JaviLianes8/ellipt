@@ -60,13 +60,18 @@ def test_lines_are_truncated(
     assert _run(monkeypatch, capsys, args, data) == (0, expected, "")
 
 
+@pytest.mark.parametrize("with_option", [False, True])
 def test_files_are_read_in_order(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    with_option: bool,
 ) -> None:
     first, second = tmp_path / "a.txt", tmp_path / "b.txt"
     first.write_bytes(b"abcdefgh\n")
     second.write_bytes(b"12345678")
-    code, out, _ = _run(monkeypatch, capsys, ["5", str(first), str(second)], "")
+    args = ["5", str(first), *(["--where", "end"] if with_option else []), str(second)]
+    code, out, _ = _run(monkeypatch, capsys, args, "")
     assert (code, out) == (0, "ab...\n12...")
 
 

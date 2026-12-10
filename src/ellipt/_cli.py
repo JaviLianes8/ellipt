@@ -141,7 +141,7 @@ def _report(message: str) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line tool and return its exit status."""
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_intermixed_args(argv)
     _check(parser, args)
     out = getattr(sys.stdout, "buffer", None)
     if out is None:
