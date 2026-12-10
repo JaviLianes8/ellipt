@@ -47,6 +47,7 @@ def _run(
         (["19", "--path"], "/home/me/projects/app/src/main.py\n", "/.../src/main.py\n"),
         (["4", "--ambiguous", "2", "-m", ""], "\u2500\u2500\u2500\n", "\u2500\u2500\n"),
         (["3"], "", ""),
+        (["257", "--tabsize", "256"], "a\tb", "a" + " " * 255 + "b"),
     ],
 )  # fmt: skip
 def test_lines_are_truncated(
