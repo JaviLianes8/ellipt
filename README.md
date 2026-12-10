@@ -92,9 +92,9 @@ The command reads standard input (or the files given) as UTF-8, keeps each LF or
 line ending, and counts terminal columns by default, expanding tabs to 8-column stops
 first (`--tabsize`, 0 to 256). `--ellipsis` uses U+2026 as the marker without having to type it.
 `ellipt --help` lists every option. The exit status is 0 on success (also when the
-reader stops early, as with `| head`), 1 when an input cannot be read or is not UTF-8,
-and 2 for a usage error such as a marker that does not fit in the limit; errors go to
-standard error.
+reader stops early, as with `| head`), 1 for an input or output error (including invalid
+UTF-8 or a full output device), and 2 for a usage error such as a marker that does not
+fit in the limit. Errors go to standard error.
 
 ## Why ellipt
 

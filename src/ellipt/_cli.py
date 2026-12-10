@@ -27,8 +27,8 @@ cluster (accent, flag, emoji sequence) is ever split. With --unit columns, tabs 
 expanded to spaces first (--tabsize stops, wide characters count as two columns);
 ANSI escape sequences are not recognised, so strip colours before piping.
 Exit status: 0 on success (also when the reader stops early, as with | head),
-1 when an input cannot be read or is not UTF-8, 2 for a usage error, such as
-a marker that does not fit in LIMIT.
+1 for an input or output error (such as invalid UTF-8 or a full output device),
+2 for a usage error, such as a marker that does not fit in LIMIT.
 """
 
 

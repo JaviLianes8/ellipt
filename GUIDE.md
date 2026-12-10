@@ -159,10 +159,9 @@ characters, an integer too long to print is described by its size in bits, and t
 being truncated is never quoted.
 
 The command line tool exits with 0 on success, also when the reader of its output stops
-early (`| head`); 1 when an input file cannot be read or a line is not UTF-8 (the message
-names the file and the line); and 2 for a usage error, which includes any option the
-library would refuse, such as a marker that does not fit in `LIMIT`, before any input is
-read.
+early (`| head`); 1 for an input or output error, such as invalid UTF-8 or a full output
+device; and 2 for a usage error, such as a marker that does not fit in `LIMIT`. Invalid
+UTF-8 diagnostics name the input and line. Options are checked before reading input.
 
 ## Unicode data
 

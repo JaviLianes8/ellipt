@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -129,7 +128,8 @@ def test_version_and_help(capsys: pytest.CaptureFixture[str]) -> None:
     assert exited.value.code == 0 and capsys.readouterr().out.strip() == f"ellipt {__version__}"
     with pytest.raises(SystemExit):
         main(["--help"])
-    assert "examples:" in capsys.readouterr().out
+    help_text = capsys.readouterr().out
+    assert "examples:" in help_text and "1 for an input or output error" in help_text
 
 
 @pytest.mark.parametrize(
@@ -170,13 +170,13 @@ def test_a_decoding_error_names_the_file_and_its_own_line_number(
     assert f"{bad}: line 2 is not valid UTF-8" in capsys.readouterr().err
 
 
-def test_a_reader_that_stops_early_is_not_an_error(tmp_path: Path) -> None:
+def test_a_reader_that_stops_early_is_not_an_error(tmp_path: Path, cli_env: dict[str, str]) -> None:
     source = tmp_path / "big.txt"
     source.write_bytes(b"some long line of text\n" * 200_000)
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    env["PYTHONPATH"] = str(Path(__file__).resolve().parent.parent / "src")
     command = [sys.executable, "-m", "ellipt", "10", str(source)]
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env) as proc:
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=cli_env, cwd=tmp_path
+    ) as proc:
         assert proc.stdout is not None and proc.stderr is not None
         first = proc.stdout.readline()
         proc.stdout.close()

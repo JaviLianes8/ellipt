@@ -7,10 +7,23 @@ and sha256. Tests that read them skip while they are absent and fail if one diff
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+import ellipt
+
+
+@pytest.fixture
+def cli_env() -> dict[str, str]:
+    """Run child commands against the same package as this test session."""
+    env = os.environ.copy()
+    env.pop("PYTHONHOME", None)
+    env["PYTHONPATH"] = str(Path(ellipt.__file__).resolve().parents[1])
+    return env
+
 
 UCD = Path(__file__).resolve().parent.parent / "data" / "ucd"
 MANIFEST: dict[str, dict[str, Any]] = json.loads(
