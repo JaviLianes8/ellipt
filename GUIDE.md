@@ -10,7 +10,7 @@ For `truncate(text, limit, where=..., unit=..., marker=..., words=..., ambiguous
 1. If `text` already fits in `limit`, it comes back whole and `truncated` is false.
 2. Otherwise the result is `head + marker + tail`, where `head` is a prefix and `tail`
    a suffix of `text`. With `where="end"` the tail is empty, with `where="start"` the
-   head is empty, and with `where="middle"` both ends are kept.
+   head is empty, and with `where="middle"` either side can be empty if no whole cluster fits its budget.
 3. `head` and `tail` end on extended grapheme cluster boundaries of `text` (UAX #29).
 4. The size of the result, measured in `unit`, never exceeds `limit`. The marker is
    measured in the same unit and counted inside the limit.
@@ -72,12 +72,13 @@ truncate("abcdefgh", 5, marker=ELLIPSIS).text  # -> 'abcd\u2026'
 - `end` keeps the start, like CSS `text-overflow: ellipsis`. Good for titles and
   previews.
 - `start` keeps the end. Good for log lines, long ids and anything whose tail matters.
-- `middle` keeps both ends, the way macOS Finder and editors shorten file names. The
+- `middle` tries to keep both ends. If the marker uses the whole budget, neither end fits. The
   left side gets the larger half; when a wide cluster stops it early, the spare budget
   goes to the right side, then back to the left.
 
 ```python
 truncate("a\u4f60bcdefgh", 5, where="middle", unit="columns", marker=".").text  # -> 'a.fgh'
+truncate("abcdef", 3, where="middle").text  # -> '...'
 ```
 
 ## Words
@@ -129,7 +130,7 @@ shorten_path("/srv/www/site/public/", 16)  # -> '/.../public/'
 - CR LF is a single grapheme cluster and is never split.
 - Tabs and other control characters are zero columns, as in wcwidth. The library does
   not know your tab stops, so expand tabs first (`s.expandtabs()`); the command line tool
-  does this for you with `--tabsize`.
+  does this for you with `--tabsize` (0 to 256 inclusive; 0 leaves tabs alone).
 - ANSI escape sequences are measured as ordinary text. Strip them first.
 - Long inputs: an end cut in `chars` or `bytes` only segments the first `limit + 1` code
   points. Other cuts segment the whole string once, which is linear in its length, and

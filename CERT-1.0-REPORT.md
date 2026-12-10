@@ -1,23 +1,6 @@
 # ellipt 1.0.0 certification report
 
-The 1.0.0 certification bar (19 items) applied to ellipt. PyPI has no `ellipt` project
-(`https://pypi.org/pypi/ellipt/json` answered 404 on 2026-10-18 and again on 2026-10-19),
-so 1.0.0 is the first release there and there is no published version to upgrade from.
-Every change against 0.2.1, the `main` branch at e2a3fd0 (never published), is still
-listed in the CHANGELOG.
-
-Progress:
-- [x] Branch `release/1.0.0` created from `main` (e2a3fd0, 0.2.1)
-- [x] Baseline gates on 0.2.1
-- [x] API review and 1.0.0 changes (item 1)
-- [x] Errors, typing, docstrings and doctests (items 2 to 5)
-- [x] Ground truth: Unicode files fetched live, official test files, reference implementations (item 7)
-- [x] Contract, fuzz and author mutation round (items 6, 9, 18)
-- [x] Docs: README, GUIDE, CHANGELOG (items 11, 12)
-- [x] Packaging, e2e and every Python (items 8, 10, 13, 14)
-- [x] Gates (item 15)
-- [x] PR and trace guard CLEAN
-- [ ] Five QA lenses (item 19) and independent reviewer (item 16): run by the maintainer next
+The stable API is compared with ellipt 0.2.1, the preceding PyPI release.
 
 ## Scorecard (author)
 
@@ -30,11 +13,11 @@ Progress:
 | 5 | Typed, documented, bounded errors | PASS: `TypeError` / `ValueError` per argument (GUIDE "Errors"), values quoted up to 40 characters, huge integers by size |
 | 6 | Contract tests of every public name | PASS |
 | 7 | Real ground truth | PASS: see below |
-| 8 | Real e2e from the wheel | PASS: built sdist and wheel, contents pinned, wheel installed in a fresh venv and driven from an empty folder with `-I`, CLI by subprocess; no PyPI release to upgrade from |
+| 8 | Real e2e from the wheel | PASS: built sdist and wheel, contents pinned, wheel installed in a fresh venv and driven from an empty folder with `-I`, CLI by subprocess; the installed 0.2.1 release was upgraded in place (see Packaging) |
 | 9 | Seeded fuzz, no crash, hang or blowup | PASS |
-| 10 | Supported Pythons | PASS: CPython 3.10.19, 3.11.5, 3.12.12, 3.13.2, 3.14.2, 3.14.2t; 3.9 refused by `requires-python` |
+| 10 | Supported Pythons | Historical runs: CPython 3.10.19, 3.11.5, 3.12.12, 3.13.2, 3.14.2, 3.14.2t; 3.9 refused by `requires-python` |
 | 11 | README and `twine check` | PASS: `twine check --strict`, absolute links, certified badge |
-| 12 | Dated CHANGELOG section | PASS: 1.0.0, 2026-10-19 |
+| 12 | Dated CHANGELOG section | 1.0.0 changelog prepared for 2026-12-10 |
 | 13 | pyproject 1.0.0, Production/Stable | PASS |
 | 14 | sdist and wheel contents | PASS |
 | 15 | Gates each exit 0 | PASS: see Gates |
@@ -179,6 +162,15 @@ at 6eed17b: all 30 killed.
 
 ## Packaging, e2e and Pythons (items 8, 10, 13, 14)
 
+- At commit 868c856, CPython 3.14.6 on Windows: built both artifacts from a clean clone.
+  The installed PyPI wheel (0.2.1, SHA256
+  `72fdbaf9c5b2b7af9de2a9ecb320a63d84b8ff4eab425fc507b9f6a49325851d`) and
+  the upgraded local 1.0.0 wheel both returned `hello...` for
+  `shorten("hello world", 8)`. The external CLI returned the same bytes;
+  `ellipt --version` printed `ellipt 1.0.0` and `pip check` found no broken requirements.
+  Both distributions passed strict Twine checks. The wheel contained 23 entries and
+  the sdist 48, both with both licences. Wheel SHA256:
+  `92710d7f7eef638a3d1f1e3f612652d55db3f4919703213581b6a55508029d00`.
 - `tests/test_e2e_wheel.py` builds the sdist and wheel with `python -m build`, pins the
   wheel's file list (the package modules, `py.typed`, both licences, no data, tests or
   scripts) and its metadata (version, Production/Stable, no runtime requirement), checks

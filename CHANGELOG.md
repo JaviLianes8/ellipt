@@ -6,15 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-10-19
+## [1.0.0] - 2026-12-10
 
-First stable release, and the first one published on PyPI (0.1.0 to 0.2.1 were never
-uploaded there). The public API is now stable under Semantic Versioning: the names in
+First stable release. The public API is now stable under Semantic Versioning: the names in
 `ellipt.__all__`, their signatures, parameter names and defaults, the fields of
 `Truncation`, the exceptions they raise, the units and the command line options.
 Changes against 0.2.1:
 
 ### Changed
+
+- The CLI accepts tab stops from 0 to 256 and reports an invalid size before reading input.
+  Unknown command line arguments are no longer echoed in the error message.
 
 - Every argument is checked before the text is examined. A marker larger than the limit
   now raises `ValueError` even when the text fits (`truncate("hi", 2)` used to return

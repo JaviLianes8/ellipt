@@ -39,7 +39,12 @@ MESSAGE_LIMIT = 300
 
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
-        if len(message) > MESSAGE_LIMIT:
+        if message.startswith("unrecognized arguments:"):
+            message = "unrecognized argument; see --help"
+        elif message.startswith("argument ") and ": invalid choice:" in message:
+            option = message.split(":", 1)[0]
+            message = f"{option}: invalid choice; see --help"
+        elif len(message) > MESSAGE_LIMIT:
             message = message[:MESSAGE_LIMIT] + "..."
         if sys.stderr is not None:
             self.print_usage(sys.stderr)
@@ -105,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=_non_negative,
         default=8,
         help="with --unit columns, expand tabs to this tab stop first; 0 keeps them as "
-        "zero-width characters (default: 8)",
+        "zero-width characters (range: 0 to 256, default: 8)",
     )
     parser.add_argument("-V", "--version", action="version", version=f"ellipt {__version__}")
     return parser
@@ -113,6 +118,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _check(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     """Reject option combinations before any input is read."""
+    if args.tabsize > 256:
+        parser.error("--tabsize must be between 0 and 256")
     if args.path and (args.where not in (None, "middle") or args.words):
         parser.error("--path always cuts in the middle and does not take --words")
     try:

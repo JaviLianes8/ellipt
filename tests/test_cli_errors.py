@@ -54,6 +54,31 @@ def test_huge_arguments_give_a_bounded_usage_error(
     assert out.buffer.getvalue() == b""
 
 
+def test_tab_stop_is_validated_before_input(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exited:
+        main(["5", "--tabsize", "257"])
+    assert exited.value.code == 2
+    assert "--tabsize must be between 0 and 256" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (["--private-value"], "unrecognized argument"),
+        (["--unit", "private-value"], "invalid choice"),
+    ],
+)
+def test_invalid_option_is_not_printed(
+    capsys: pytest.CaptureFixture[str], args: list[str], expected: str
+) -> None:
+    with pytest.raises(SystemExit) as exited:
+        main(["5", *args])
+    assert exited.value.code == 2
+    err = capsys.readouterr().err
+    assert "private-value" not in err
+    assert expected in err
+
+
 def test_input_errors_exit_1_and_usage_errors_exit_2(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
