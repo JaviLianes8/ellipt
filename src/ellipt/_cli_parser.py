@@ -6,7 +6,7 @@ import argparse
 import sys
 from typing import NoReturn, Protocol, TextIO, cast
 
-from ._cli_io import PipeClosed, closed_reader
+from ._cli_io import PipeClosed, closed_reader, discard_pending_stdout
 
 
 class _Writer(Protocol):
@@ -25,8 +25,10 @@ class Parser(argparse.ArgumentParser):
             if stream is sys.stdout:
                 cast(TextIO, stream).flush()
         except OSError as exc:
-            if stream is sys.stdout and closed_reader(exc, cast(TextIO, stream)):
-                raise PipeClosed from None
+            if stream is sys.stdout:
+                if closed_reader(exc, cast(TextIO, stream)):
+                    raise PipeClosed from None
+                discard_pending_stdout()
             raise
 
     def error(self, message: str) -> NoReturn:

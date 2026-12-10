@@ -43,3 +43,43 @@ def test_invalid_write_to_a_regular_file_is_not_a_closed_pipe(tmp_path: Path) ->
         with pytest.raises(OSError) as exc:
             write(cast(IO[bytes], Output()), b"x")
     assert exc.value.errno == errno.EINVAL
+
+
+_FULL_OUTPUT = r"""
+import errno, io, os, sys
+from ellipt._cli import main
+
+original = os.fstat(1)
+
+class Full(io.FileIO):
+    def write(self, data):
+        if os.path.samestat(original, os.fstat(self.fileno())):
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        return super().write(data)
+
+sys.stdout = io.TextIOWrapper(io.BufferedWriter(Full(1, "wb", closefd=False)))
+sys.exit(main(sys.argv[1:]))
+"""
+
+
+@pytest.mark.parametrize("args", [["8"], ["--help"], ["--version"]])
+def test_full_output_reports_one_error_and_exits_1(args: list[str], tmp_path: Path) -> None:
+    device = Path("/dev/full")
+    if os.name == "posix" and device.exists():
+        target = device
+        command = [sys.executable, "-m", "ellipt", *args]
+    else:
+        target = tmp_path / "output"
+        command = [sys.executable, "-c", _FULL_OUTPUT, *args]
+    with target.open("wb") as stream:
+        done = subprocess.run(
+            command,
+            input=b"hello\n",
+            stdout=stream,
+            stderr=subprocess.PIPE,
+            timeout=10,
+            check=False,
+        )
+    assert done.returncode == 1
+    assert len(done.stderr.splitlines()) == 1
+    assert done.stderr.startswith(f"ellipt: error: [Errno {errno.ENOSPC}]".encode())

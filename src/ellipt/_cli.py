@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import os
 import sys
 from collections.abc import Sequence
 
 from . import __version__
 from ._checks import UNITS, WHERES
-from ._cli_io import PipeClosed, cut_line, run, write
+from ._cli_io import PipeClosed, cut_line, discard_pending_stdout, run, write
 from ._cli_parser import Parser
 from ._core import ELLIPSIS
 
@@ -131,13 +129,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         run(args, out, getattr(sys.stdin, "buffer", None))
         write(out)
     except PipeClosed:
-        # Point stdout at the null device so the flush at exit cannot fail again.
-        with contextlib.suppress(OSError, ValueError, AttributeError):
-            null = os.open(os.devnull, os.O_WRONLY)
-            try:
-                os.dup2(null, sys.stdout.fileno())
-            finally:
-                os.close(null)
+        discard_pending_stdout()
         return 0
     except KeyboardInterrupt:
         return 130

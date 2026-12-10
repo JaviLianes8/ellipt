@@ -18,6 +18,7 @@ Changes against 0.2.1:
 - The CLI accepts tab stops from 0 to 256 and reports an invalid size before reading input.
   Usage errors no longer echo argument values. A closed pipe during help or version
   output now exits quietly, just as when the reader stops during normal output.
+  A different output failure reports its original error once and exits with status 1.
 - In the CLI, options may appear before, after or between input files on every
   supported Python version; file order is preserved.
 

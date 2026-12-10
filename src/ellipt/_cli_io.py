@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import errno
 import os
 import stat
+import sys
 from collections.abc import Iterator, Sequence
 from typing import IO, Protocol
 
@@ -51,6 +53,20 @@ def closed_reader(exc: OSError, out: _Descriptor) -> bool:
     return False
 
 
+def discard_pending_stdout() -> None:
+    # A failed buffered write may be retried during Python shutdown, replacing the exit code.
+    with contextlib.suppress(AttributeError, OSError, ValueError):
+        fd = sys.stdout.fileno()
+        if fd != 1:
+            return
+        os.fstat(fd)
+        null = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(null, fd)
+        finally:
+            os.close(null)
+
+
 def write(out: IO[bytes], data: bytes | None = None) -> None:
     """Write ``data`` (or flush when it is None), turning a closed pipe into ``PipeClosed``."""
     try:
@@ -62,6 +78,8 @@ def write(out: IO[bytes], data: bytes | None = None) -> None:
         # Windows reports a closed pipe as EINVAL rather than EPIPE.
         if closed_reader(exc, out):
             raise PipeClosed from None
+        if out is getattr(sys.stdout, "buffer", None):
+            discard_pending_stdout()
         raise
 
 
